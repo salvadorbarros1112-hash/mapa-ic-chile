@@ -1,0 +1,1 @@
+window.IC_MAPA_RELIEVE={"x0": -3.24019, "y0": -56.58647, "x1": 3.7425, "y1": -17.45367, "lon0": -71.0, "paso": 0.0065, "ancho": 1074, "alto": 6020, "fuente": "Terrain Tiles (Mapzen, AWS Open Data), Terrarium z7; sombreado propio"};
