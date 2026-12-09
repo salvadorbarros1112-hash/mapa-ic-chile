@@ -5,7 +5,7 @@ Sitio estático listo para GitHub Pages. `index.html` está en la raíz de esta 
 ## Publicar desde la interfaz web de GitHub
 
 1. En GitHub, crea un repositorio **público**.
-2. En la página del repositorio, elige **Add file → Upload files** y sube el **contenido** de `sitio-v3/` a la raíz del repositorio: `index.html`, `app.js`, `estilos.css`, `README.md` y la carpeta `datos/`. No subas `sitio-v3/` como carpeta contenedora. Confirma la carga en `main`.
+2. En la página del repositorio, elige **Add file → Upload files** y sube el **contenido** de `sitio-v4/` a la raíz del repositorio: `index.html`, `app.js`, `estilos.css`, `README.md` y la carpeta `datos/`. No subas `sitio-v4/` como carpeta contenedora. Confirma la carga en `main`.
 3. Abre **Settings → Pages**. En **Build and deployment**, elige **Deploy from a branch**, rama `main`, carpeta `/ (root)` y guarda.
 4. Espera a que GitHub muestre la dirección y abre `https://<usuario>.github.io/<repositorio>/`.
 

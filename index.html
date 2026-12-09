@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Insuficiencia cardíaca en Chile · mapa comunal</title>
-  <link rel="stylesheet" href="estilos.css?v=2026-12-09-v3">
+  <link rel="stylesheet" href="estilos.css?v=2026-12-09-v4">
 </head>
 <body>
   <div class="app">
@@ -98,20 +98,6 @@
         <div class="tabla-scroll"><table id="tabla"><thead></thead><tbody></tbody></table></div>
       </section>
 
-      <section class="cruces" aria-labelledby="cruces-titulo">
-        <div class="cruces-cabecera"><div><h2 id="cruces-titulo">Cruzar variables</h2><p>16 regiones · asociaciones descriptivas entre territorios</p></div></div>
-        <div class="cruces-controles">
-          <label>Eje X<select id="cruce-x"></select></label>
-          <label>Eje Y<select id="cruce-y"></select></label>
-          <div class="cruces-rapidos" role="group" aria-label="Cruces precargados">
-            <button type="button" id="cruce-examenes">IC en el PSCV × exámenes</button>
-            <button type="button" id="cruce-mortalidad">IC en el PSCV × mortalidad</button>
-          </div>
-        </div>
-        <div class="cruces-cuerpo"><div class="cruces-grafico"><svg id="dispersion" role="img" aria-label="Dispersión de 16 regiones"></svg><p id="cruce-foco" aria-live="polite">Selecciona un punto para leer la región y sus valores.</p></div><div class="cruces-resumen"><p id="cruce-rho"></p><p id="cruce-n"></p><p>Los ejes combinan registros de residencia, establecimientos y PSCV; la asociación regional no indica causalidad.</p></div></div>
-        <details class="cruces-tabla"><summary>Ver tabla de los pares regionales</summary><div class="tabla-scroll"><table id="tabla-cruces"><thead></thead><tbody></tbody></table></div></details>
-      </section>
-
       <section class="comparar" aria-labelledby="comparar-titulo">
         <div class="comparar-cabecera"><div><h2 id="comparar-titulo">Comparar dos comunas</h2><p>Elige dos comunas, de la misma región o de regiones distintas.</p></div><div class="comparar-selects"><label>Primera comuna<select id="comuna-a"><option value="">Seleccionar</option></select></label><label>Segunda comuna<select id="comuna-b"><option value="">Seleccionar</option></select></label></div></div>
         <div id="comparacion" class="comparacion"></div>
@@ -124,19 +110,19 @@
       <p>Desde 2023, cerca del 8 % de los egresos nacionales de todos los diagnósticos están enmascarados sin comuna. En los egresos por IC de 2025 quedan fuera de la vista comunal 1.167 de 17.803 I50 y 1.277 de 19.183 de la definición amplia. La vista regional usa los eventos con región y edad conocidas; la tasa país de egresos incluye también los eventos con edad y región enmascarada. Se omite 2020 de la serie de egresos por el efecto de la pandemia en la hospitalización electiva.</p>
       <p><strong>PSCV:</strong> DEIS, REM P4 al 30-06-2026, columna c01. La comuna corresponde al establecimiento que informa, no a la residencia. Personas bajo control: P4150100. IC bajo control: P4401030. El porcentaje de IC por cada 100 personas del PSCV usa solo establecimientos que informan ambas casillas (país: 32.691 personas con IC entre 1.880.375 personas bajo control en 1.104 establecimientos). Los once factores son porcentajes crudos sobre P4150100. IC con diabetes tipo 2: P4401031 ÷ P4401030, solo en los 863 establecimientos que informan ambas filas (14.352 de 29.482 personas con IC; 48,7 %). En comuna y región se aplica la misma intersección.</p>
       <p><strong>Exámenes:</strong> DEIS, REM BS 2025, red pública. El lugar es el establecimiento que realiza el examen, no la residencia. Se cuentan donde se procesan, no donde se piden. El REM no registra quién solicitó el examen. NT-proBNP (01014112): 216.147 determinaciones en 80 establecimientos; 88.595 en atención cerrada, 59.298 abierta y 67.696 en emergencia. La procedencia no está desagregada para 558 determinaciones. El 72,5 % no ambulatorio usa las 215.589 determinaciones con procedencia informada. Ecocardiogramas de adulto: cinco códigos REM, 198.627 exámenes. Los símbolos incluyen centros de especialidades y una unidad de apoyo que informan exámenes.</p>
-      <p><strong>Registro incompleto y cruces:</strong> * señala Arica y Parinacota, Tarapacá, Aysén y Magallanes en egresos 2025, con máscara DEIS. «Cruzar variables» usa 16 regiones, salvo pares con egresos, que excluyen esas cuatro y muestran n = 12. El ρ de Spearman describe asociación ecológica; los accesos rápidos de IC usan la razón observada/esperada por edad y sexo del PSCV. Las tasas de exámenes dividen por residentes de 15 años y más, aunque el examen se atribuye al establecimiento que lo realizó.</p>
+      <p><strong>Registro incompleto:</strong> * señala Arica y Parinacota, Tarapacá, Aysén y Magallanes en egresos 2025, con máscara DEIS. Las tasas de exámenes dividen por residentes de 15 años y más, aunque el examen se atribuye al establecimiento que lo realizó.</p>
       <p>El color representa la razón con el país: blanco para 0,5× o menos, tono base para 1× y tono oscuro para 2× o más, en escala simétrica log2. Las cifras inferiores a cinco se muestran como «&lt;5»; no se calcula su tasa ni razón. Geometría: División Político Administrativa del INE, simplificada para esta vista. El mapa muestra Chile continental; las comunas insulares están en la tabla y el selector. Antártica aparece con sus datos, pero el archivo geográfico no trae su polígono comunal.</p>
       <p><strong>Hospitales:</strong> DEIS, listado de establecimientos de salud al 25-03-2026. Se muestran los 196 establecimientos de tipo «Hospital» pertenecientes al Sistema Nacional de Servicios de Salud y vigentes en operación, en sus coordenadas, según su nivel de complejidad (64 de alta, 32 de mediana y 100 de baja). Hospital Hanga Roa queda fuera del dibujo con Rapa Nui, pero aparece en la ficha de su comuna. En la vista país se dibujan solo los de alta complejidad; al acercar o abrir una región aparecen todos.</p>
       <p><strong>Relieve:</strong> sombreado propio a partir de Terrain Tiles (Mapzen, AWS Open Data), resolución cercana a 700 m, iluminación desde el noroeste. Es solo contexto: el relieve aclara u oscurece levemente el color, por lo que el valor exacto se lee en el tooltip, la ficha o la tabla; se puede apagar. Proyección: transversa de Mercator centrada en 71° O.</p>
-      <p>Versión 3 · 09-12-2026</p>
+      <p>Versión 4 · 09-12-2026</p>
     </div></details></footer>
   </div>
-  <script src="datos/ic-comunas.js?v=2026-12-09-v3"></script>
-  <script src="datos/pscv-universos.js?v=2026-12-09-v3"></script>
-  <script src="datos/hospitales.js?v=2026-12-09-v3"></script>
-  <script src="datos/relieve.js?v=2026-12-09-v3"></script>
-  <script src="datos/examenes-pscv-v2.js?v=2026-12-09-v3"></script>
-  <script src="datos/mapa-v2.js?v=2026-12-09-v3"></script>
-  <script src="app.js?v=2026-12-09-v3"></script>
+  <script src="datos/ic-comunas.js?v=2026-12-09-v4"></script>
+  <script src="datos/pscv-universos.js?v=2026-12-09-v4"></script>
+  <script src="datos/hospitales.js?v=2026-12-09-v4"></script>
+  <script src="datos/relieve.js?v=2026-12-09-v4"></script>
+  <script src="datos/examenes-pscv-v2.js?v=2026-12-09-v4"></script>
+  <script src="datos/mapa-v2.js?v=2026-12-09-v4"></script>
+  <script src="app.js?v=2026-12-09-v4"></script>
 </body>
 </html>

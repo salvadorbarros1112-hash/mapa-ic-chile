@@ -692,12 +692,7 @@
     const hr=head.insertRow(); for(const label of ["Región",variablesCruce[x][0],variablesCruce[y][0],"Uso en ρ"]){const th=node("th",null,label);th.scope="col";hr.append(th)}
     for(const r of V2.cross){const tr=body.insertRow(); for(const value of [r.region+(r.mask?"*":""),textoCruce(x,r[x]),textoCruce(y,r[y]),excluye&&r.mask?"Excluida por máscara DEIS":"Incluida"]){tr.insertCell().textContent=value}}
   }
-  for (const [key, label] of Object.entries(variablesCruce)) { $("cruce-x").add(new Option(label[0], key)); $("cruce-y").add(new Option(label[0], key)); }
-  $("cruce-x").value="nt"; $("cruce-y").value="ic_oe";
-  $("cruce-x").addEventListener("change",pintarCruces); $("cruce-y").addEventListener("change",pintarCruces);
-  $("cruce-examenes").addEventListener("click",()=>{$("cruce-x").value="nt";$("cruce-y").value="ic_oe";pintarCruces()});
-  $("cruce-mortalidad").addEventListener("click",()=>{$("cruce-x").value="defunciones_amplia";$("cruce-y").value="ic_oe";pintarCruces()});
-  pintarCruces();
+  // v4 (09-12-2026): sección «Cruzar variables» retirada del sitio; pintarCruces() queda sin llamar.
 
   // ---------- Orquestación ----------
   function sincronizarControles() {
