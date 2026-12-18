@@ -8,7 +8,7 @@
       D = JSON.parse(await new Response(stream).text());
     } catch (error) { console.error("No se pudieron abrir los datos del mapa", error); }
   }
-  if (!D) { document.body.textContent = "No se pudieron abrir los datos del mapa. Usa un navegador actualizado."; return; }
+  if (!D) { window.sitioCargaFallo?.(); return; }
   for (const r of D.regiones) if (r.nombre === "Arica Parinacota") r.nombre = "Arica y Parinacota";
   const V2 = window.IC_MAPA_V2 || {pscv: {}, facilities: [], examRegion: {}, examCountry: {}};
   for (const r of D.regiones) Object.assign(r.m.pscv, V2.pscv[`r${r.id}`] || {});
@@ -26,6 +26,9 @@
   const REL = window.IC_MAPA_RELIEVE || null;
   const universos = window.IC_MAPA_UNIVERSOS || {};
   const reducido = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let puntoFicha = null;
+  let primeraFicha = true;
+  function guardarPuntoFicha(e) { puntoFicha = e?.type === "click" ? {x: e.clientX, y: e.clientY} : null; }
   const fmt = (n, d = 0) => n == null || !Number.isFinite(n) ? "—" : n.toLocaleString("es-CL", {minimumFractionDigits: d, maximumFractionDigits: d});
   const regiones = new Map(D.regiones.map(x => [x.id, x]));
   const comunas = new Map(D.comunas.map(x => [x.id, x]));
@@ -159,9 +162,9 @@
     g.addEventListener("pointermove", e => { if (!arrastrando) mostrarTooltip(tooltipHospital(h), e); });
     g.addEventListener("pointerleave", ocultarTooltip);
     g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", `${h.nombre}, NT-proBNP ${fmt(h.examenes?.nt || 0)}, ecocardiogramas ${fmt(h.examenes?.eco || 0)}`);
-    const abrirEstablecimiento = () => { if (movido || !comunas.has(h.comuna)) return; navegar(h.region, h.comuna, {desdeFuera: false}); estado.establecimiento = h.id; pintarFicha(); };
-    g.addEventListener("click", e => { e.stopPropagation(); abrirEstablecimiento(); });
-    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") {e.preventDefault(); abrirEstablecimiento();} });
+    const abrirEstablecimiento = e => { if (movido || !comunas.has(h.comuna)) return; guardarPuntoFicha(e); navegar(h.region, h.comuna, {desdeFuera: false}); estado.establecimiento = h.id; guardarPuntoFicha(e); pintarFicha(); };
+    g.addEventListener("click", e => { e.stopPropagation(); abrirEstablecimiento(e); });
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") {e.preventDefault(); abrirEstablecimiento(e);} });
     capaHosp.append(g); marcas.push({h, g});
   }
 
@@ -320,7 +323,7 @@
       const p = svg("path", {d: formas.region.get(r.id).d, class: "contexto-region"});
       p.addEventListener("pointermove", e => { if (!arrastrando) { resalte.setAttribute("d", formas.region.get(r.id).d); mostrarTooltip([node("strong", null, r.nombre), node("span", null, "Clic para abrir la región")], e); } });
       p.addEventListener("pointerleave", () => { resalte.removeAttribute("d"); ocultarTooltip(); });
-      p.addEventListener("click", () => { if (!movido) navegar(r.id, null); });
+      p.addEventListener("click", e => { if (!movido) { guardarPuntoFicha(e); navegar(r.id, null); } });
       capaContexto.append(p);
     }
     const viejo = grupoNivel;
@@ -338,8 +341,8 @@
       halos.append(halo);
       const p = svg("path", {d: f.d, class: "terr", tabindex: 0, role: "button", "fill-rule": "evenodd"});
       const seleccionar = () => nivel === "region" ? navegar(item.id, null) : navegar(estado.region, item.id);
-      p.addEventListener("click", () => { if (!movido) seleccionar(); });
-      p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionar(); } });
+      p.addEventListener("click", e => { if (!movido) { guardarPuntoFicha(e); seleccionar(); } });
+      p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); guardarPuntoFicha(e); seleccionar(); } });
       p.addEventListener("pointermove", e => { if (arrastrando) return; resalte.setAttribute("d", f.d); mostrarTooltip(tooltipEntidad(item), e); });
       p.addEventListener("pointerleave", () => { resalte.removeAttribute("d"); ocultarTooltip(); });
       p.addEventListener("focus", e => { resalte.setAttribute("d", f.d); mostrarTooltip(tooltipEntidad(item), e, true); });
@@ -567,7 +570,7 @@
       if (row.id === estado.comuna) tr.className = "fila-activa";
       cols.forEach((col, i) => {
         const td = tr.insertCell(); const val = col.fmt(col.get(row), row);
-        if (i === 0) { const b = node("button", null, val); b.type = "button"; b.addEventListener("click", () => { estado.region ? navegar(estado.region, row.id, {desdeFuera: true}) : navegar(row.id, null); $("mapa-panel").scrollIntoView({behavior: reducido.matches ? "auto" : "smooth", block: "start"}); }); td.append(b); }
+        if (i === 0) { const b = node("button", null, val); b.type = "button"; b.addEventListener("click", e => { guardarPuntoFicha(e); estado.region ? navegar(estado.region, row.id, {desdeFuera: true}) : navegar(row.id, null); $("mapa-panel").scrollIntoView({behavior: reducido.matches ? "auto" : "smooth", block: "start"}); }); td.append(b); }
         else td.textContent = val;
       });
     }
@@ -726,9 +729,20 @@
       : "Clic en una región para abrirla · rueda o pellizco para acercar · arrastra para mover";
   }
   function pintarFicha() {
-    const f = $("ficha"); f.replaceChildren(ficha(entidadSeleccionada()));
+    const f = $("ficha"), esqueleto = f.querySelector(".esqueleto");
+    f.replaceChildren(ficha(entidadSeleccionada()));
     if (estado.establecimiento) { const h = hospitales.find(x=>x.id===estado.establecimiento); if(h) f.prepend(fichaEstablecimiento(h)); }
-    if (!reducido.matches) { f.classList.remove("ficha-entra"); void f.offsetWidth; f.classList.add("ficha-entra"); }
+    if (esqueleto) f.append(esqueleto);
+    for (const contenido of f.querySelectorAll(".ficha-contenido")) {
+      const caja = contenido.getBoundingClientRect();
+      const x = puntoFicha && window.innerWidth >= 760 ? Math.max(0, Math.min(caja.width, puntoFicha.x - caja.left)) : caja.width / 2;
+      const y = puntoFicha && window.innerWidth >= 760 ? Math.max(0, Math.min(caja.height, puntoFicha.y - caja.top)) : 0;
+      contenido.style.setProperty("--origen-x", `${x}px`);
+      contenido.style.setProperty("--origen-y", `${y}px`);
+    }
+    puntoFicha = null;
+    if (!reducido.matches && !primeraFicha) { f.classList.remove("ficha-entra"); void f.offsetWidth; f.classList.add("ficha-entra"); }
+    primeraFicha = false;
   }
   function pintarDatos() { sincronizarControles(); pintarTextos(); pintarLeyenda(); recolorear(); pintarFicha(); pintarTabla(); comparar(); }
 
@@ -767,6 +781,11 @@
   $("periodo").addEventListener("change", e => { estado.periodo = e.target.value; pintarDatos(); });
   $("ver-hospitales").addEventListener("change", e => { estado.hospitales = e.target.checked; recolorear(); pintarLeyenda(); });
   $("ver-relieve").addEventListener("change", e => { estado.relieve = e.target.checked; recolorear(); });
+  for (const id of ["ver-hospitales", "ver-relieve"]) $(id).addEventListener("change", e => {
+    const label = e.target.closest(".interruptor");
+    label.classList.remove("cambio"); void label.offsetWidth;
+    if (!reducido.matches) { label.classList.add("cambio"); setTimeout(() => label.classList.remove("cambio"), 320); }
+  });
   $("region-menu").addEventListener("change", e => navegar(e.target.value ? Number(e.target.value) : null, null));
   $("comuna-a").addEventListener("change", comparar); $("comuna-b").addEventListener("change", comparar);
   $("csv").addEventListener("click", csv);
@@ -779,4 +798,5 @@
   Object.assign(cam, limitar(encuadre(bboxPais)));
   aplicarCam();
   pintarRuta(); pintarDatos();
+  window.sitioCargaLista?.();
 })();

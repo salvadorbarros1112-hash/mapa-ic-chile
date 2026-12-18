@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Insuficiencia cardíaca en Chile · mapa comunal</title>
-  <link rel="stylesheet" href="estilos.css?v=2026-12-09-v4">
+  <link rel="stylesheet" href="estilos.css?v=2026-12-17-v5">
 </head>
 <body>
   <div class="app">
@@ -60,8 +60,8 @@
       </label>
       <div id="grupo-corte" class="grupo-fijo" hidden><span class="rotulo">Período</span><span class="corte">Corte junio 2026</span></div>
       <div class="interruptores" role="group" aria-label="Capas de contexto">
-        <label class="interruptor" id="control-hospitales"><input type="checkbox" id="ver-hospitales" checked> Hospitales SNSS</label>
-        <label class="interruptor" id="control-relieve"><input type="checkbox" id="ver-relieve" checked> Relieve</label>
+        <label class="interruptor" id="control-hospitales"><input type="checkbox" id="ver-hospitales" checked><span class="interruptor-riel" aria-hidden="true"><span class="interruptor-perilla"></span></span> Hospitales SNSS</label>
+        <label class="interruptor" id="control-relieve"><input type="checkbox" id="ver-relieve" checked><span class="interruptor-riel" aria-hidden="true"><span class="interruptor-perilla"></span></span> Relieve</label>
       </div>
       <label>Complejidad
         <select id="filtro-complejidad"><option value="todos">Todas</option><option value="alta">Alta</option><option value="mediana">Mediana</option><option value="baja">Baja</option><option value="otro">Otros establecimientos</option></select>
@@ -79,6 +79,7 @@
         <section class="mapa-panel" id="mapa-panel" aria-labelledby="mapa-titulo">
           <div class="panel-cabecera"><div><h2 id="mapa-titulo">Chile</h2><p id="mapa-subtitulo"></p></div><span id="unidad-mapa" class="unidad"></span></div>
           <div class="mapa-area" id="mapa-area">
+            <div class="esqueleto esqueleto-mapa" aria-hidden="true"><span class="esqueleto-mapa-forma"></span></div>
             <svg id="mapa" role="img" aria-label="Mapa interactivo de Chile" preserveAspectRatio="xMidYMid meet"></svg>
             <div class="zoom" role="group" aria-label="Zoom del mapa">
               <button type="button" id="zoom-mas" aria-label="Acercar" title="Acercar">+</button>
@@ -90,12 +91,12 @@
           <div class="leyenda" id="leyenda" aria-label="Escala del mapa"></div>
           <p class="mapa-ayuda" id="mapa-ayuda">Selecciona una región en el mapa o en el menú.</p>
         </section>
-        <aside class="ficha" id="ficha" aria-live="polite"></aside>
+        <aside class="ficha" id="ficha" aria-live="polite"><div class="esqueleto esqueleto-ficha" aria-hidden="true"><span class="esqueleto-linea ancha"></span><span class="esqueleto-linea corta"></span><span class="esqueleto-linea"></span><span class="esqueleto-linea media"></span></div></aside>
       </div>
 
       <section class="tabla-seccion" aria-labelledby="tabla-titulo">
         <div class="tabla-cabecera"><div><h2 id="tabla-titulo">Regiones</h2><p>Todas las variables · selecciona una columna para ordenar</p></div><button id="csv" type="button">Descargar CSV</button></div>
-        <div class="tabla-scroll"><table id="tabla"><thead></thead><tbody></tbody></table></div>
+        <div class="tabla-scroll"><div class="esqueleto esqueleto-tabla" aria-hidden="true"><span class="esqueleto-linea"></span><span class="esqueleto-linea"></span><span class="esqueleto-linea"></span><span class="esqueleto-linea"></span><span class="esqueleto-linea"></span><span class="esqueleto-linea"></span></div><table id="tabla"><thead></thead><tbody></tbody></table></div>
       </section>
 
       <section class="comparar" aria-labelledby="comparar-titulo">
@@ -114,15 +115,46 @@
       <p>El color representa la razón con el país: blanco para 0,5× o menos, tono base para 1× y tono oscuro para 2× o más, en escala simétrica log2. Las cifras inferiores a cinco se muestran como «&lt;5»; no se calcula su tasa ni razón. Geometría: División Político Administrativa del INE, simplificada para esta vista. El mapa muestra Chile continental; las comunas insulares están en la tabla y el selector. Antártica aparece con sus datos, pero el archivo geográfico no trae su polígono comunal.</p>
       <p><strong>Hospitales:</strong> DEIS, listado de establecimientos de salud al 25-03-2026. Se muestran los 196 establecimientos de tipo «Hospital» pertenecientes al Sistema Nacional de Servicios de Salud y vigentes en operación, en sus coordenadas, según su nivel de complejidad (64 de alta, 32 de mediana y 100 de baja). Hospital Hanga Roa queda fuera del dibujo con Rapa Nui, pero aparece en la ficha de su comuna. En la vista país se dibujan solo los de alta complejidad; al acercar o abrir una región aparecen todos.</p>
       <p><strong>Relieve:</strong> sombreado propio a partir de Terrain Tiles (Mapzen, AWS Open Data), resolución cercana a 700 m, iluminación desde el noroeste. Es solo contexto: el relieve aclara u oscurece levemente el color, por lo que el valor exacto se lee en el tooltip, la ficha o la tabla; se puede apagar. Proyección: transversa de Mercator centrada en 71° O.</p>
-      <p>Versión 4 · 09-12-2026</p>
-    </div></details></footer>
+      <p>Versión 5 · 17-12-2026</p>
+    </div></details><p class="version-pie">Versión 5 · 17-12-2026</p></footer>
   </div>
-  <script src="datos/ic-comunas.js?v=2026-12-09-v4"></script>
-  <script src="datos/pscv-universos.js?v=2026-12-09-v4"></script>
-  <script src="datos/hospitales.js?v=2026-12-09-v4"></script>
-  <script src="datos/relieve.js?v=2026-12-09-v4"></script>
-  <script src="datos/examenes-pscv-v2.js?v=2026-12-09-v4"></script>
-  <script src="datos/mapa-v2.js?v=2026-12-09-v4"></script>
-  <script src="app.js?v=2026-12-09-v4"></script>
+  <script>
+    (() => {
+      let listo = false;
+      const fallo = () => {
+        if (listo) return;
+        listo = true;
+        document.querySelectorAll('.esqueleto').forEach(e => e.remove());
+        const panel = document.getElementById('mapa-panel');
+        const area = panel.querySelector('.mapa-area');
+        area.replaceChildren();
+        area.hidden = true;
+        const aviso = document.createElement('p');
+        aviso.className = 'carga-error';
+        aviso.textContent = 'No se pudieron cargar los datos. Recarga la página.';
+        panel.append(aviso);
+      };
+      window.sitioCargaFallo = fallo;
+      window.sitioCargaLista = () => {
+        if (listo) return;
+        listo = true;
+        const capas = [...document.querySelectorAll('.esqueleto')];
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { capas.forEach(e => e.remove()); return; }
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          capas.forEach(e => e.classList.add('esqueleto-sale'));
+          setTimeout(() => capas.forEach(e => e.remove()), 320);
+        }));
+      };
+      window.addEventListener('error', e => { if (e.target?.tagName === 'SCRIPT' || e instanceof ErrorEvent) fallo(); }, true);
+      window.addEventListener('DOMContentLoaded', () => setTimeout(fallo, 20000), {once: true});
+    })();
+  </script>
+  <script defer src="datos/ic-comunas.js?v=2026-12-17-v5"></script>
+  <script defer src="datos/pscv-universos.js?v=2026-12-17-v5"></script>
+  <script defer src="datos/hospitales.js?v=2026-12-17-v5"></script>
+  <script defer src="datos/relieve.js?v=2026-12-17-v5"></script>
+  <script defer src="datos/examenes-pscv-v2.js?v=2026-12-17-v5"></script>
+  <script defer src="datos/mapa-v2.js?v=2026-12-17-v5"></script>
+  <script defer src="app.js?v=2026-12-17-v5"></script>
 </body>
 </html>
