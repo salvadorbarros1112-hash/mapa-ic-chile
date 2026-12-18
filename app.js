@@ -173,12 +173,20 @@
   const ZOOM_MAX = 90;
   const cam = {cx: (bboxPais.x0 + bboxPais.x1) / 2, cy: (bboxPais.y0 + bboxPais.y1) / 2, k: 0.1, ajustada: true};
   let anim = null, objetivo = bboxPais;
-  function tam() { const r = mapa.getBoundingClientRect(); return [Math.max(1, r.width), Math.max(1, r.height)]; }
+  let escalaMarcas = null;
+  let frameCam = null;
+  // El tamaño solo cambia con ResizeObserver. Leerlo en cada tick de zoom fuerza layout
+  // después de las escrituras SVG del tick anterior.
+  let tamMapa = null, kPaisCache = null;
+  function tam() {
+    if (!tamMapa) { const r = mapa.getBoundingClientRect(); tamMapa = [Math.max(1, r.width), Math.max(1, r.height)]; }
+    return tamMapa;
+  }
   function encuadre(b, pad = 1.08) {
     const [W, H] = tam();
     return {cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, k: Math.max((b.x1 - b.x0) / W, (b.y1 - b.y0) / H) * pad};
   }
-  const kPais = () => encuadre(bboxPais).k;
+  const kPais = () => kPaisCache ?? (kPaisCache = encuadre(bboxPais).k);
   function limitar(c) {
     const kp = kPais();
     c.k = Math.max(kp / ZOOM_MAX, Math.min(kp * 1.4, c.k));
@@ -192,20 +200,32 @@
     trama.setAttribute("width", 6 * cam.k); trama.setAttribute("height", 6 * cam.k);
     tramaLinea.setAttribute("y2", 6 * cam.k); tramaLinea.setAttribute("stroke-width", 1.1 * cam.k);
     // Símbolos algo menores en la vista país, para que no tapen el territorio.
-    const z = Math.log2(kPais() / cam.k);
+    const kp = kPais(), z = Math.log2(kp / cam.k);
     const s = (cam.k * Math.max(.62, Math.min(1, .62 + .19 * z))).toPrecision(5);
-    for (const {h, g} of marcas) g.setAttribute("transform", `translate(${h.x.toFixed(4)},${h.y.toFixed(4)}) scale(${s})`);
-    const todos = estado.region != null || cam.k < kPais() / 2.5;
+    if (s !== escalaMarcas) {
+      for (const {h, g} of marcas) g.setAttribute("transform", `translate(${h.x.toFixed(4)},${h.y.toFixed(4)}) scale(${s})`);
+      escalaMarcas = s;
+    }
+    const todos = estado.region != null || cam.k < kp / 2.5;
     capaHosp.classList.toggle("solo-alta", !todos);
     mapa.classList.toggle("con-halo", z > 2.5);
-    $("zoom-mas").disabled = cam.k <= kPais() / ZOOM_MAX * 1.001;
-    $("zoom-menos").disabled = cam.k >= kPais() * 1.4 * 0.999;
+    $("zoom-mas").disabled = cam.k <= kp / ZOOM_MAX * 1.001;
+    $("zoom-menos").disabled = cam.k >= kp * 1.4 * 0.999;
   }
-  function cancelarVuelo() { if (anim) cancelAnimationFrame(anim); anim = null; }
+  function programarCam() {
+    if (frameCam != null) return;
+    frameCam = requestAnimationFrame(() => { frameCam = null; aplicarCam(); });
+  }
+  let destinoVuelo = null, objetivoRueda = null, tauRueda = 150;
+  function cancelarVuelo() {
+    if (anim) cancelAnimationFrame(anim);
+    anim = null; destinoVuelo = null; objetivoRueda = null;
+  }
   function volar(dest, dur = 300) {
     cancelarVuelo();
     dest = limitar({...dest});
     if (reducido.matches || dur === 0) { Object.assign(cam, dest); aplicarCam(); return; }
+    destinoVuelo = dest;
     const a = {...cam}, t0 = performance.now();
     const lk0 = Math.log(a.k), lk1 = Math.log(dest.k);
     const paso = now => {
@@ -213,18 +233,22 @@
       cam.k = Math.exp(lk0 + (lk1 - lk0) * e); cam.cx = a.cx + (dest.cx - a.cx) * e; cam.cy = a.cy + (dest.cy - a.cy) * e;
       aplicarCam();
       anim = t < 1 ? requestAnimationFrame(paso) : null;
+      if (t === 1) destinoVuelo = null;
     };
     anim = requestAnimationFrame(paso);
   }
   function encuadrar(b, dur) { objetivo = b; cam.ajustada = true; volar(encuadre(b), dur); }
-  function zoomEn(f, sx, sy) {
-    cancelarVuelo();
+  function camaraZoom(base, f, sx, sy) {
     const [W, H] = tam();
     const mx = (sx ?? W / 2) - W / 2, my = (sy ?? H / 2) - H / 2;
-    const px = cam.cx + mx * cam.k, py = cam.cy + my * cam.k;
-    const c = limitar({cx: cam.cx, cy: cam.cy, k: cam.k * f});
+    const px = base.cx + mx * base.k, py = base.cy + my * base.k;
+    const c = limitar({cx: base.cx, cy: base.cy, k: base.k * f});
     c.cx = px - mx * c.k; c.cy = py - my * c.k;
-    Object.assign(cam, limitar(c)); cam.ajustada = false; aplicarCam();
+    return limitar(c);
+  }
+  function zoomBoton(f) {
+    const dest = camaraZoom(destinoVuelo || cam, f);
+    cam.ajustada = false; volar(dest, 280);
   }
 
   // Rueda, arrastre y pellizco.
@@ -232,7 +256,29 @@
     e.preventDefault(); ocultarTooltip();
     const r = mapa.getBoundingClientRect();
     const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
-    zoomEn(Math.exp(Math.max(-120, Math.min(120, dy)) * 0.0022), e.clientX - r.left, e.clientY - r.top);
+    const f = Math.exp(Math.max(-120, Math.min(120, dy)) * 0.0022);
+    const dest = camaraZoom(objetivoRueda || cam, f, e.clientX - r.left, e.clientY - r.top);
+    cam.ajustada = false;
+    if (reducido.matches) {
+      cancelarVuelo(); Object.assign(cam, dest); programarCam(); return;
+    }
+    if (!objetivoRueda) cancelarVuelo();
+    objetivoRueda = dest;
+    tauRueda = Math.abs(dy) < 12 ? 45 : 150;
+    if (anim) return;
+    let anterior = performance.now();
+    const paso = now => {
+      const alpha = 1 - Math.exp(-(now - anterior) / tauRueda);
+      anterior = now;
+      const d = objetivoRueda;
+      cam.k = Math.exp(Math.log(cam.k) + (Math.log(d.k) - Math.log(cam.k)) * alpha);
+      cam.cx += (d.cx - cam.cx) * alpha; cam.cy += (d.cy - cam.cy) * alpha;
+      const cerca = Math.abs(Math.log(cam.k / d.k)) < .0001 && Math.hypot(cam.cx - d.cx, cam.cy - d.cy) < cam.k * .1;
+      if (cerca) { Object.assign(cam, d); objetivoRueda = null; anim = null; }
+      else anim = requestAnimationFrame(paso);
+      aplicarCam();
+    };
+    anim = requestAnimationFrame(paso);
   }, {passive: false});
   const punteros = new Map();
   let arrastre = null, pellizco = null, movido = false, arrastrando = false;
@@ -256,14 +302,14 @@
       const k = cam.k = limitar({cx: cam.cx, cy: cam.cy, k: pellizco.k * pellizco.d / (Math.hypot(p.x - q.x, p.y - q.y) || 1)}).k;
       const mx = (p.x + q.x) / 2 - r.left - W / 2, my = (p.y + q.y) / 2 - r.top - H / 2;
       Object.assign(cam, limitar({cx: pellizco.wx - mx * k, cy: pellizco.wy - my * k, k}));
-      cam.ajustada = false; movido = true; aplicarCam(); return;
+      cam.ajustada = false; movido = true; programarCam(); return;
     }
     if (!arrastre) return;
     const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
     if (!movido && Math.hypot(dx, dy) < 5) return;
     if (!movido) { movido = true; arrastrando = true; area.classList.add("arrastrando"); ocultarTooltip(); }
     Object.assign(cam, limitar({cx: arrastre.cx - dx * cam.k, cy: arrastre.cy - dy * cam.k, k: cam.k}));
-    cam.ajustada = false; aplicarCam();
+    cam.ajustada = false; programarCam();
   });
   const soltar = e => {
     if (!punteros.delete(e.pointerId)) return;
@@ -273,10 +319,15 @@
   };
   window.addEventListener("pointerup", soltar);
   window.addEventListener("pointercancel", soltar);
-  $("zoom-mas").addEventListener("click", () => zoomEn(1 / 1.8));
-  $("zoom-menos").addEventListener("click", () => zoomEn(1.8));
+  $("zoom-mas").addEventListener("click", () => zoomBoton(1 / 1.8));
+  $("zoom-menos").addEventListener("click", () => zoomBoton(1.8));
   $("zoom-encuadre").addEventListener("click", () => encuadrar(objetivo, 300));
-  new ResizeObserver(() => { if (cam.ajustada) { cancelarVuelo(); Object.assign(cam, limitar(encuadre(objetivo))); } aplicarCam(); }).observe(mapa);
+  new ResizeObserver(() => {
+    const r = mapa.getBoundingClientRect();
+    tamMapa = [Math.max(1, r.width), Math.max(1, r.height)]; kPaisCache = null;
+    if (cam.ajustada) { cancelarVuelo(); Object.assign(cam, limitar(encuadre(objetivo))); }
+    aplicarCam();
+  }).observe(mapa);
 
   // ---------- Tooltip ----------
   function tooltipEntidad(entidad) {
@@ -361,7 +412,7 @@
     }
     mapa.setAttribute("aria-label", `Mapa de ${estado.region ? regiones.get(estado.region).nombre : "Chile"} por ${nivel}`);
   }
-  function recolorear() {
+  function recolorearTerritorio() {
     for (const {item, path, rayas, halo} of unidades) {
       const m = capaValor(item), n = capaConteo(item), c = color(m?.r);
       path.style.fill = c; halo.style.fill = c; halo.style.stroke = c;
@@ -370,10 +421,15 @@
     }
     const f = estado.comuna && formas.comuna.get(estado.comuna);
     if (f) seleccion.setAttribute("d", f.d); else seleccion.removeAttribute("d");
+  }
+  function actualizarHospitales() {
     capaHosp.style.display = estado.hospitales ? "" : "none";
     for (const {h,g} of marcas) g.style.display = (estado.complejidad !== "todos" && h.complejidad !== estado.complejidad) || (estado.examen === "nt" && !h.examenes?.nt) || (estado.examen === "eco" && !h.examenes?.eco) || (estado.examen === "ambos" && !(h.examenes?.nt && h.examenes?.eco)) ? "none" : "";
+  }
+  function actualizarRelieve() {
     if (imgRelieve) imgRelieve.style.display = estado.relieve ? "" : "none";
   }
+  function recolorear() { recolorearTerritorio(); actualizarHospitales(); actualizarRelieve(); }
 
   // ---------- Leyenda ----------
   function pintarLeyenda() {
@@ -556,7 +612,7 @@
   function pintarTabla() {
     const cols = columnas(), rows = ordenar(filasTabla(), cols), tabla = $("tabla");
     const head = tabla.tHead || tabla.createTHead(), body = tabla.tBodies[0] || tabla.createTBody();
-    head.replaceChildren(); body.replaceChildren(); const tr = head.insertRow();
+    const tr = document.createElement("tr"), fragmento = document.createDocumentFragment();
     cols.forEach(col => {
       const th = node("th"); th.scope = "col";
       if (estado.sort === col.key) th.setAttribute("aria-sort", estado.dir === 1 ? "ascending" : "descending");
@@ -566,14 +622,17 @@
       th.append(b); tr.append(th);
     });
     for (const row of rows) {
-      const tr = body.insertRow();
+      const tr = document.createElement("tr");
       if (row.id === estado.comuna) tr.className = "fila-activa";
       cols.forEach((col, i) => {
-        const td = tr.insertCell(); const val = col.fmt(col.get(row), row);
+        const td = document.createElement("td"), val = col.fmt(col.get(row), row);
         if (i === 0) { const b = node("button", null, val); b.type = "button"; b.addEventListener("click", e => { guardarPuntoFicha(e); estado.region ? navegar(estado.region, row.id, {desdeFuera: true}) : navegar(row.id, null); $("mapa-panel").scrollIntoView({behavior: reducido.matches ? "auto" : "smooth", block: "start"}); }); td.append(b); }
         else td.textContent = val;
+        tr.append(td);
       });
+      fragmento.append(tr);
     }
+    head.replaceChildren(tr); body.replaceChildren(fragmento);
     $("tabla-titulo").textContent = estado.region ? `Comunas de ${regiones.get(estado.region).nombre}` : "Regiones";
   }
   function csv() {
@@ -744,7 +803,10 @@
     if (!reducido.matches && !primeraFicha) { f.classList.remove("ficha-entra"); void f.offsetWidth; f.classList.add("ficha-entra"); }
     primeraFicha = false;
   }
-  function pintarDatos() { sincronizarControles(); pintarTextos(); pintarLeyenda(); recolorear(); pintarFicha(); pintarTabla(); comparar(); }
+  function pintarDatos({tabla = true} = {}) {
+    sincronizarControles(); pintarTextos(); pintarLeyenda(); recolorear(); pintarFicha();
+    if (tabla) { pintarTabla(); comparar(); }
+  }
 
   function navegar(region, comuna, {desdeFuera = false} = {}) {
     const cambiaNivel = region !== estado.region;
@@ -772,15 +834,15 @@
   llenarSelect($("region-menu"), D.regiones, "Chile");
   const selectorComunas = D.comunas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(c => ({id: c.id, nombre: `${c.nombre} · ${regiones.get(c.region).nombre}`}));
   llenarSelect($("comuna-a"), selectorComunas, "Seleccionar"); llenarSelect($("comuna-b"), selectorComunas, "Seleccionar");
-  $("capa").addEventListener("change", e => { estado.capa = e.target.value; pintarDatos(); });
-  $("factor").addEventListener("change", e => { estado.factor = e.target.value; pintarDatos(); });
-  $("ic-variable").addEventListener("change", e => { estado.icVariable = e.target.value; pintarDatos(); });
-  $("filtro-complejidad").addEventListener("change", e => { estado.complejidad = e.target.value; recolorear(); });
-  $("filtro-examen").addEventListener("change", e => { estado.examen = e.target.value; recolorear(); });
-  $("definicion").addEventListener("change", e => { estado.definicion = e.target.value; pintarDatos(); });
+  $("capa").addEventListener("change", e => { estado.capa = e.target.value; pintarDatos({tabla: false}); });
+  $("factor").addEventListener("change", e => { estado.factor = e.target.value; pintarDatos({tabla: false}); });
+  $("ic-variable").addEventListener("change", e => { estado.icVariable = e.target.value; pintarDatos({tabla: false}); });
+  $("filtro-complejidad").addEventListener("change", e => { estado.complejidad = e.target.value; actualizarHospitales(); });
+  $("filtro-examen").addEventListener("change", e => { estado.examen = e.target.value; actualizarHospitales(); });
+  $("definicion").addEventListener("change", e => { estado.definicion = e.target.value; pintarDatos({tabla: false}); });
   $("periodo").addEventListener("change", e => { estado.periodo = e.target.value; pintarDatos(); });
-  $("ver-hospitales").addEventListener("change", e => { estado.hospitales = e.target.checked; recolorear(); pintarLeyenda(); });
-  $("ver-relieve").addEventListener("change", e => { estado.relieve = e.target.checked; recolorear(); });
+  $("ver-hospitales").addEventListener("change", e => { estado.hospitales = e.target.checked; actualizarHospitales(); pintarLeyenda(); });
+  $("ver-relieve").addEventListener("change", e => { estado.relieve = e.target.checked; actualizarRelieve(); });
   for (const id of ["ver-hospitales", "ver-relieve"]) $(id).addEventListener("change", e => {
     const label = e.target.closest(".interruptor");
     label.classList.remove("cambio"); void label.offsetWidth;
