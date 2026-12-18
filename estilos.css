@@ -162,7 +162,9 @@ svg path:focus-visible { outline: none; }
 .muestra { display: inline-block; width: 20px; height: 14px; border: 1px solid #9aaab2; border-radius: 2px; }
 .m-trama { background: repeating-linear-gradient(135deg, #fff 0 3px, #5c7280 3px 4.2px); }
 .m-sin { background: #c5ced4; }
-.leyenda-hosp { gap: 10px; }
+.leyenda-hosp { flex-wrap: wrap; gap: 6px 10px; white-space: normal; }
+.leyenda-items { min-width: 0; max-width: 100%; }
+.simb { white-space: nowrap; }
 .leyenda-sub { font-weight: 600; }
 .simb, .hosp-n { display: inline-flex; align-items: center; gap: 4px; }
 .mapa-ayuda { margin: 0; min-height: 18px; color: var(--muted); font-size: .8rem; }
